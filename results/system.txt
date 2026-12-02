@@ -1,0 +1,56 @@
+$ uname -r
+6.18.33.2-microsoft-standard-WSL2
+
+$ ps -eo pid,ni,pri,stat,comm
+    PID  NI PRI STAT COMMAND
+      1   0  19 Ss   systemd
+      2   0  19 Sl+  init-systemd(Ub
+      8   0  19 Sl+  init
+     51  -1  20 S<s  systemd-journal
+     83   0  19 Ss   systemd-resolve
+     90   0  19 Ss   systemd-udevd
+    111   0  19 Ss   chronyd-starter
+    112   0  19 Ss   cron
+    113   0  19 Ss   dbus-daemon
+    121   0  19 Ss   networkd-dispat
+    160   0  19 Ss   systemd-logind
+    180   0  19 Ss+  agetty
+    212   0  19 S    chronyd
+    238   0  19 S    chronyd
+    251   0  19 Ssl  unattended-upgr
+    395   0  19 Ss   login
+    438   0  19 Ss   systemd
+    440   0  19 S    (sd-pam)
+    486   0  19 Ss+  bash
+    813   0  19 Ssl  polkitd
+   2860   0  19 Ss   dbus-daemon
+   5933   0  19 Ssl  rsyslogd
+  12130   0  19 Ss   SessionLeader
+  12131   0  19 S    Relay(12136)
+  12136   0  19 Ss   bash
+  12887   0  19 S+   python3
+  12910   0  19 R+   ps
+
+$ pstree -p
+systemd(1)-+-agetty(180)
+           |-chronyd-starter(111)---chronyd(212)---chronyd(238)
+           |-cron(112)
+           |-dbus-daemon(113)
+           |-init-systemd(Ub(2)-+-SessionLeader(12130)---Relay(12136)(12131)---bash(12136)---python3(12887)---pstree(12911)
+           |                    |-init(8)---{init}(9)
+           |                    |-login(395)---bash(486)
+           |                    `-{init-systemd(Ub}(10)
+           |-networkd-dispat(121)
+           |-polkitd(813)-+-{polkitd}(815)
+           |              |-{polkitd}(816)
+           |              `-{polkitd}(817)
+           |-rsyslogd(5933)-+-{rsyslogd}(5935)
+           |                |-{rsyslogd}(5936)
+           |                `-{rsyslogd}(5937)
+           |-systemd(438)-+-(sd-pam)(440)
+           |              `-dbus-daemon(2860)
+           |-systemd-journal(51)
+           |-systemd-logind(160)
+           |-systemd-resolve(83)
+           |-systemd-udevd(90)
+           `-unattended-upgr(251)---{unattended-upgr}(354)

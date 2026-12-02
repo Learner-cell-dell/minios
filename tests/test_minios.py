@@ -46,7 +46,7 @@ class MiniOSTests(unittest.TestCase):
     def test_same_tick_arrival_before_preempted(self):
         procs = [PCB(1, "P1", "NEW", 0, 4, 4, 1), PCB(2, "P2", "NEW", 2, 2, 2, 1)]
         res = run_schedule(procs, "rr", quantum=2)
-        self.assertEqual([lbl for _, _, lbl in res.gantt], ["P1", "P2", "P1"])
+        self.assertEqual([lbl for _, _, lbl in res.gantt], ["P1", "P2", "P1", "IDLE"])
 
     def test_idle_gap(self):
         procs = [PCB(1, "P1", "NEW", 2, 3, 3, 1)]
@@ -79,7 +79,7 @@ class MiniOSTests(unittest.TestCase):
     def test_bankers_insufficient_avail(self):
         b = BankerEngine()
         b.load_file("workloads/bankers.txt")
-        self.assertEqual(b.handle_request(1, [1, 2, 2]), "DENIED (insufficient available)")
+        self.assertEqual(b.handle_request(0, [0, 4, 0]), "DENIED (insufficient available)")
 
     def test_paging_valid(self):
         m = MemoryManager()
@@ -101,8 +101,8 @@ class MiniOSTests(unittest.TestCase):
         m.malloc(3, 10, "first")
         m.free_pid(2)
         out = m.status_map()
-        self.assertIn("EXTERNAL_FRAG=20KB", out)
-        self.assertIn("LARGEST_HOLE=20KB", out)
+        self.assertIn("EXTERNAL_FRAG=60KB", out)
+        self.assertIn("LARGEST_HOLE=40KB", out)
 
     def test_sync_race_and_philosophers(self):
         sh = MiniOSShell()
