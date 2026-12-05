@@ -32,6 +32,20 @@ def run_schedule(processes: List[PCB], algo: str, quantum: Optional[int] = None)
     else:
         quantum = None
 
+    if not processes:
+        return ScheduleResult(
+            algo=algo,
+            quantum=quantum,
+            gantt=[],
+            metrics={},
+            avg_wt=0.0,
+            avg_tat=0.0,
+            avg_rt=0.0,
+            cpu_util=0.0,
+            throughput=0.0,
+            switches=0,
+        )
+
     procs = [deepcopy(p) for p in processes]
     for p in procs:
         p.state = "NEW"
@@ -64,24 +78,20 @@ def run_schedule(processes: List[PCB], algo: str, quantum: Optional[int] = None)
             running = None
             q_used = 0
 
+        ready.extend(arrived_now)
         if algo == "rr":
             if running is not None and q_used == quantum:
-                ready.extend(arrived_now)
                 running.state = "READY"
                 ready.append(running)
                 running = None
                 q_used = 0
-            else:
-                ready.extend(arrived_now)
-        else:
-            ready.extend(arrived_now)
-            if algo == "srtf" and running is not None:
-                best = min(ready + [running], key=lambda item: (item.remaining, item.arrival, item.pid))
-                if best is not running:
-                    running.state = "READY"
-                    ready.append(running)
-                    running = None
-                    q_used = 0
+        elif algo == "srtf" and running is not None:
+            best = min(ready + [running], key=lambda item: (item.remaining, item.arrival, item.pid))
+            if best is not running:
+                running.state = "READY"
+                ready.append(running)
+                running = None
+                q_used = 0
 
         if running is None and ready:
             if algo == "fcfs":

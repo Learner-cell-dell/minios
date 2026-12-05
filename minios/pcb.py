@@ -20,5 +20,9 @@ class PCB:
     def __post_init__(self) -> None:
         if self.state not in VALID_STATES:
             raise ValueError(f"Invalid state: {self.state}")
-        if self.arrival < 0 or self.burst <= 0 or self.remaining < 0:
-            raise ValueError("Invalid arrival, burst, or remaining values")
+        if self.arrival < 0 or self.burst <= 0:
+            raise ValueError("Arrival must be non-negative and burst must be positive")
+        if self.remaining < 0 or self.remaining > self.burst:
+            raise ValueError("Remaining time must be between 0 and burst")
+        if self.priority < 0:
+            raise ValueError("Priority must be non-negative")
