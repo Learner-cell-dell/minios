@@ -8,27 +8,42 @@ from minios.scheduler import run_schedule
 
 
 def generate_workload(kind: str, seed: int, count: int = 50) -> List[PCB]:
-    # Lecture 7 (Ch. 6): Generates seeded 50-process workloads across three profiles.
+    # Lecture 7 (Ch. 6): Generates seeded workloads across three profiles.
+    if count <= 0:
+        raise ValueError("Process count must be positive")
+    profile = kind.lower()
     rng = random.Random(seed)
     procs: List[PCB] = []
     arrival = 0
     for pid in range(1, count + 1):
         arrival += rng.randint(0, 2)
         prio = rng.randint(1, 5)
-        if kind == "cpu_heavy":
+        if profile == "cpu_heavy":
             burst = rng.randint(15, 40)
-        elif kind == "interactive":
+        elif profile == "interactive":
             burst = rng.randint(1, 5)
-        elif kind == "mixed":
+        elif profile == "mixed":
             burst = rng.randint(1, 5) if rng.random() < 0.8 else rng.randint(15, 35)
         else:
             raise ValueError(f"Unknown workload kind: {kind}")
-        procs.append(PCB(pid=pid, name=f"P{pid}", state="NEW", arrival=arrival, burst=burst, remaining=burst, priority=prio))
+        procs.append(
+            PCB(
+                pid=pid,
+                name=f"P{pid}",
+                state="NEW",
+                arrival=arrival,
+                burst=burst,
+                remaining=burst,
+                priority=prio,
+            )
+        )
     return procs
 
 
 def run_benchmarks(seeds: int = 10, base_seed: int = 100, out_csv: str = "results/bench.csv") -> str:
     # Lecture 7 (Ch. 6): Runs full algorithm and RR quantum benchmark sweep.
+    if seeds <= 0:
+        raise ValueError("Seeds must be positive")
     n_seeds = max(10, seeds)
     out_path = Path(out_csv)
     out_path.parent.mkdir(parents=True, exist_ok=True)

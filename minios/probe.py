@@ -12,11 +12,14 @@ def _read_status_switches(pid: int) -> tuple[int, int]:
     nonvol = 0
     path = Path(f"/proc/{pid}/status")
     if path.is_file():
-        for line in path.read_text(encoding="utf-8", errors="ignore").splitlines():
-            if line.startswith("voluntary_ctxt_switches:"):
-                vol = int(line.split(":")[1].strip())
-            elif line.startswith("nonvoluntary_ctxt_switches:"):
-                nonvol = int(line.split(":")[1].strip())
+        try:
+            for line in path.read_text(encoding="utf-8", errors="ignore").splitlines():
+                if line.startswith("voluntary_ctxt_switches:"):
+                    vol = int(line.split(":", 1)[1].strip())
+                elif line.startswith("nonvoluntary_ctxt_switches:"):
+                    nonvol = int(line.split(":", 1)[1].strip())
+        except (OSError, ValueError):
+            pass
     return vol, nonvol
 
 
@@ -24,12 +27,15 @@ def _read_stat_times(pid: int) -> tuple[float, float]:
     clk_tck = os.sysconf(os.sysconf_names["SC_CLK_TCK"])
     path = Path(f"/proc/{pid}/stat")
     if path.is_file():
-        raw = path.read_text(encoding="utf-8", errors="ignore")
-        r_paren = raw.rfind(")")
-        if r_paren != -1:
-            fields = raw[r_paren + 2 :].split()
-            if len(fields) > 12:
-                return int(fields[11]) / clk_tck, int(fields[12]) / clk_tck
+        try:
+            raw = path.read_text(encoding="utf-8", errors="ignore")
+            r_paren = raw.rfind(")")
+            if r_paren != -1:
+                fields = raw[r_paren + 2 :].split()
+                if len(fields) > 12:
+                    return int(fields[11]) / clk_tck, int(fields[12]) / clk_tck
+        except (OSError, ValueError, ZeroDivisionError):
+            pass
     return 0.0, 0.0
 
 
@@ -50,6 +56,8 @@ def _io_work(scratch: Path) -> None:
 
 def run_probe(results_dir: str = "results") -> str:
     # Lecture 3, 4, 7: Linux scheduler probe across CPU vs I/O workloads and nice values.
+    if not results_dir or not results_dir.strip():
+        raise ValueError("results_dir must be a non-empty path")
     out_dir = Path(results_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     csv_path = out_dir / "probe.csv"
@@ -65,15 +73,19 @@ def run_probe(results_dir: str = "results") -> str:
             t0 = time.perf_counter()
             pid = os.fork()
             if pid == 0:
+                exit_code = 0
                 try:
-                    os.nice(nice_val)
-                except OSError:
-                    pass
-                if kind == "cpu":
-                    _cpu_work()
-                else:
-                    _io_work(scratch)
-                os._exit(0)
+                    try:
+                        os.nice(nice_val)
+                    except OSError:
+                        pass
+                    if kind == "cpu":
+                        _cpu_work()
+                    else:
+                        _io_work(scratch)
+                except Exception:
+                    exit_code = 1
+                os._exit(exit_code)
 
             subprocess.run(
                 ["taskset", "-pc", "0", str(pid)],
