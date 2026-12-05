@@ -23,6 +23,7 @@ class MemoryManager:
             raise ValueError("Memory size must be positive")
         self.total_kb = size_kb
         self.blocks = [Block(start=0, size=size_kb, pid=None)]
+        self.page_tables.clear()
         return f"MEM INIT {size_kb}KB"
 
     def _merge_holes(self) -> None:
@@ -41,7 +42,7 @@ class MemoryManager:
         # Lecture 12 (Ch. 8): First-fit, best-fit, and worst-fit contiguous allocation.
         if self.total_kb is None:
             raise ValueError("Memory not initialized; run 'mem init <KB>'")
-        if size_kb <= 0 or policy not in {"first", "best", "worst"}:
+        if pid <= 0 or size_kb <= 0 or policy not in {"first", "best", "worst"}:
             raise ValueError("Invalid malloc parameters")
 
         candidates = [(i, b) for i, b in enumerate(self.blocks) if b.pid is None and b.size >= size_kb]
@@ -97,9 +98,9 @@ class MemoryManager:
         return f"PAGESIZE={page_bytes}"
 
     def set_pagetable(self, pid: int, frames: List[int]) -> str:
-        if any(f < 0 for f in frames):
-            raise ValueError("Frame numbers must be non-negative")
-        self.page_tables[pid] = frames
+        if pid <= 0 or not frames or any(f < 0 for f in frames):
+            raise ValueError("Invalid PID or frame numbers")
+        self.page_tables[pid] = frames[:]
         return f"PAGETABLE PID={pid} FRAMES={frames}"
 
     def translate(self, pid: int, logical: int) -> str:

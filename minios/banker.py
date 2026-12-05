@@ -48,10 +48,17 @@ class BankerEngine:
             raise ValueError("Invalid Banker input format")
 
         n, m = len(alloc), len(avail)
+        if n <= 0 or m <= 0:
+            raise ValueError("Banker matrices must be non-empty")
+        if any(x < 0 for x in avail):
+            raise ValueError("Available resources must be non-negative")
+
         need: List[List[int]] = []
         for i in range(n):
             if len(alloc[i]) != m or len(mx[i]) != m:
                 raise ValueError("Matrix column count mismatch")
+            if any(x < 0 for x in alloc[i]) or any(x < 0 for x in mx[i]):
+                raise ValueError(f"Negative resource value for P{i}")
             need_row = [mx[i][j] - alloc[i][j] for j in range(m)]
             if any(v < 0 for v in need_row):
                 raise ValueError(f"Allocation exceeds max for P{i}")

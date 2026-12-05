@@ -16,8 +16,12 @@ def main(argv: list[str] | None = None) -> int:
         if not script_path.is_file():
             print(str(MiniOSError("NO_SCRIPT", f"Cannot open script: {args.script}")))
             return 1
-        with script_path.open("r", encoding="utf-8") as fh:
-            shell.run_stream(fh, interactive=False)
+        try:
+            with script_path.open("r", encoding="utf-8") as fh:
+                shell.run_stream(fh, interactive=False)
+        except OSError as exc:
+            print(str(MiniOSError("SCRIPT_ERR", f"Failed reading script: {exc}")))
+            return 1
         return 0
 
     shell.run_stream(sys.stdin, interactive=True)

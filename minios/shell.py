@@ -44,7 +44,7 @@ class MiniOSShell:
         self.memory = MemoryManager()
 
     def spawn(self, name: str, arrival: int, burst: int, priority: int) -> PCB:
-        if not name or arrival < 0 or burst <= 0:
+        if not name or arrival < 0 or burst <= 0 or priority < 0:
             raise MiniOSError("BAD_ARG", "Invalid spawn arguments")
         pid = self.next_pid
         self.next_pid += 1
@@ -82,7 +82,7 @@ class MiniOSShell:
                     arrival = int(row["arrival"].strip())
                     burst = int(row["burst"].strip())
                     priority = int(row["priority"].strip())
-                    if pid <= 0 or not name or arrival < 0 or burst <= 0:
+                    if pid <= 0 or not name or arrival < 0 or burst <= 0 or priority < 0:
                         raise MiniOSError("BAD_ROW", f"Invalid row for PID {pid}")
                     state = "READY" if arrival <= self.current_tick else "NEW"
                     loaded.append(PCB(pid, name, state, arrival, burst, burst, priority))
@@ -172,6 +172,8 @@ class MiniOSShell:
                     raise MiniOSError("BAD_ARGS", "Usage: sync <problem> [threads] [seconds]")
                 threads = int(args[1]) if len(args) >= 2 else 2
                 seconds = float(args[2]) if len(args) >= 3 else 0.2
+                if threads <= 0 or seconds <= 0:
+                    raise MiniOSError("BAD_VALUE", "Threads and seconds must be positive")
                 return True, run_sync_problem(args[0].lower(), threads=threads, seconds=seconds, seed=self.seed)
             if cmd == "bankers":
                 if len(args) != 1:
@@ -213,6 +215,8 @@ class MiniOSShell:
                 return True, run_probe()
             if cmd == "bench":
                 seeds = int(args[0]) if args else 10
+                if seeds <= 0:
+                    raise MiniOSError("BAD_VALUE", "Seeds must be positive")
                 base = self.seed if self.seed is not None else 100
                 return True, run_benchmarks(seeds=seeds, base_seed=base)
 
