@@ -43,6 +43,18 @@ class MiniOSTests(unittest.TestCase):
         self.assertAlmostEqual(res.avg_rt, 4.00, places=2)
         self.assertEqual(res.switches, 6)
 
+    def test_empty_schedule(self):
+        res = run_schedule([], "fcfs")
+        self.assertEqual(res.gantt, [])
+        self.assertEqual(res.avg_wt, 0.0)
+        self.assertEqual(res.throughput, 0.0)
+
+    def test_pcb_validation(self):
+        with self.assertRaises(ValueError):
+            PCB(1, "P1", "NEW", 0, 4, 5, 1)
+        with self.assertRaises(ValueError):
+            PCB(1, "P1", "NEW", 0, 4, 4, -1)
+
     def test_same_tick_arrival_before_preempted(self):
         procs = [PCB(1, "P1", "NEW", 0, 4, 4, 1), PCB(2, "P2", "NEW", 2, 2, 2, 1)]
         res = run_schedule(procs, "rr", quantum=2)
@@ -81,6 +93,12 @@ class MiniOSTests(unittest.TestCase):
         b.load_file("workloads/bankers.txt")
         self.assertEqual(b.handle_request(0, [0, 4, 0]), "DENIED (insufficient available)")
 
+    def test_bankers_invalid_pid(self):
+        b = BankerEngine()
+        b.load_file("workloads/bankers.txt")
+        with self.assertRaises(ValueError):
+            b.handle_request(99, [0, 0, 0])
+
     def test_paging_valid(self):
         m = MemoryManager()
         m.set_pagesize(4096)
@@ -93,7 +111,7 @@ class MiniOSTests(unittest.TestCase):
         m.set_pagetable(1, [5, 2, 7, 1])
         self.assertEqual(m.translate(1, 16400), "INVALID: page beyond page table")
 
-    def test_mem_fragmentation(self):
+    def test_mem_fragmentation_and_coalesce(self):
         m = MemoryManager()
         m.init_memory(100)
         m.malloc(1, 30, "first")
@@ -103,6 +121,9 @@ class MiniOSTests(unittest.TestCase):
         out = m.status_map()
         self.assertIn("EXTERNAL_FRAG=60KB", out)
         self.assertIn("LARGEST_HOLE=40KB", out)
+        m.free_pid(1)
+        m.free_pid(3)
+        self.assertIn("EXTERNAL_FRAG=100KB", m.status_map())
 
     def test_sync_race_and_philosophers(self):
         sh = MiniOSShell()
